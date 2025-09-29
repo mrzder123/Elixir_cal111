@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Elixir Stat Planner — P & CD Converter</title>
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#111827; --muted:#9ca3af; --hi:#fef3c7;
+      --text:#e5e7eb; --accent:#60a5fa; --ok:#22c55e; --warn:#f59e0b;
+      --card:#1f2937; --line:#374151;
+    }
+    *{box-sizing:border-box;font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Arial}
+    body{margin:0;background:linear-gradient(180deg,#0b1025 0%,#0f172a 100%);color:var(--text)}
+    .wrap{max-width:1100px;margin:24px auto;padding:0 16px}
+    .title{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .title h1{margin:0;font-size:22px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 2px 14px rgba(0,0,0,.2)}
+    .grid{display:grid;gap:12px}
+    .g2{grid-template-columns:1fr 1fr}
+    .g3{grid-template-columns:repeat(3,1fr)}
+    .g4{grid-template-columns:repeat(4,1fr)}
+    @media (max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+    label{font-size:12px;color:var(--muted)}
+    input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0b1025;color:var(--text)}
+    input.hi{background:var(--hi);color:#111827;font-weight:600;border-color:#fbbf24}
+    .section-title{font-weight:700;margin-bottom:6px}
+    .btn{padding:10px 14px;border:1px solid var(--accent);color:white;background:linear-gradient(90deg,#2563eb,#60a5fa);border-radius:10px;cursor:pointer;font-weight:700}
+    .btn:active{transform:translateY(1px)}
+    .muted{color:var(--muted);font-size:12px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right}
+    th:first-child,td:first-child{text-align:left}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#0b1025;border:1px solid var(--line);font-size:12px}
+    .kpi{display:flex;gap:12px;flex-wrap:wrap}
+    .kpi .item{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+    .kpi .label{font-size:12px;color:var(--muted)}
+    .kpi .value{font-size:20px;font-weight:800}
+    .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px}
+    .warn{color:#fbbf24}
+    .ok{color:#34d399}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">
+    <h1>Elixir Stat Planner — P &amp; CD Converter</h1>
+    <span class="pill">Public Web Calculator</span>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="card">
+    <div class="section-title">Settings</div>
+    <div class="grid g4">
+      <div><label>ATK per 1P</label><input class="hi" id="atkPerP" type="number" value="200"></div>
+      <div><label>HP per 1P</label><input class="hi" id="hpPerP" type="number" value="20000"></div>
+      <div><label>CD per 1P</label><input class="hi" id="cdPerP" type="number" step="0.0001" value="0.01"></div>
+      <div><label>Talisman per 1P (decimal)</label><input class="hi" id="tPerP" type="number" step="0.000001" value="0.00001"></div>
+      <div><label>Skill per 1P (decimal)</label><input class="hi" id="sPerP" type="number" step="0.000001" value="0.00002"></div>
+      <div><label>CD⇄ATK ratio (1 CD P = X ATK P)</label><input class="hi" id="cdToAtk" type="number" step="0.01" value="1.2"></div>
+      <div><label>CD⇄HP ratio (1 CD P = X HP P)</label><input class="hi" id="cdToHp" type="number" step="0.1" value="4"></div>
+      <div><label>CD⇄T ratio (1 CD P = X T P)</label><input class="hi" id="cdToT" type="number" step="0.1" value="3.5"></div>
+      <div><label>CD⇄S ratio (1 CD P = X S P)</label><input class="hi" id="cdToS" type="number" step="0.1" value="3.5"></div>
+    </div>
+    <div class="muted" style="margin-top:6px">
+      *T/S ใช้ค่าแบบทศนิยม เช่น 0.5% = 0.005
+    </div>
+  </div>
+
+  <!-- INPUTS -->
+  <div class="card">
+    <div class="section-title">Inputs (กรอกปัจจุบันและเป้าสูงสุด)</div>
+    <div class="grid g3">
+      <!-- ATK -->
+      <div>
+        <label>ATK Current</label><input id="atkCur" type="number" placeholder="เช่น 1,500,000">
+        <label>ATK Max</label><input id="atkMax" type="number" placeholder="เช่น 20,000,000">
+      </div>
+      <!-- HP -->
+      <div>
+        <label>HP Current</label><input id="hpCur" type="number" placeholder="เช่น 4,000,000">
+        <label>HP Max</label><input id="hpMax" type="number" placeholder="เช่น 70,000,000">
+      </div>
+      <!-- CD -->
+      <div>
+        <label>CD Current</label><input id="cdCur" type="number" step="0.0001" placeholder="เช่น 0.25">
+        <label>CD Max</label><input id="cdMax" type="number" step="0.0001" placeholder="เช่น 1.00">
+      </div>
+      <!-- Talisman -->
+      <div>
+        <label>Talisman Current (decimal)</label><input id="tCur" type="number" step="0.000001" placeholder="เช่น 0.012 = 1.2%">
+        <label>Talisman Max (decimal)</label><input id="tMax" type="number" step="0.000001" placeholder="เช่น 0.050 = 5%">
+      </div>
+      <!-- Skill -->
+      <div>
+        <label>Skill Current (decimal)</label><input id="sCur" type="number" step="0.000001" placeholder="เช่น 0.008 = 0.8%">
+        <label>Skill Max (decimal)</label><input id="sMax" type="number" step="0.000001" placeholder="เช่น 0.040 = 4%">
+      </div>
+    </div>
+    <div class="foot">
+      <button class="btn" id="calcBtn">Calculate</button>
+      <span class="muted">ค่าเหลือง = ปรับตั้งค่าได้ทุกตัว</span>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi">
+    <div class="item">
+      <div class="label">Total P Needed (All Types)</div>
+      <div class="value" id="totalP">—</div>
+    </div>
+    <div class="item">
+      <div class="label">Total CD-equivalent P</div>
+      <div class="value" id="totalCD">—</div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card">
+    <div class="section-title">Results</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th><th>Deficit</th><th>P needed</th><th>CD-equivalent P</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="muted">© your guild — host on GitHub Pages</div>
+</div>
+
+<script>
+const $ = sel => document.querySelector(sel);
+const fmt = n => (isNaN(n)||n===null) ? "—" : n.toLocaleString(undefined,{maximumFractionDigits:4});
+const fmtKM = n => {
+  if(isNaN(n)||n===null) return "—";
+  const abs = Math.abs(n);
+  if(abs>=1_000_000) return (n/1_000_000).toFixed(1).replace(/\.0$/,'')+"M";
+  if(abs>=1_000) return (n/1_000).toFixed(1).replace(/\.0$/,'')+"K";
+  return n.toLocaleString();
+};
+
+function getNum(id){ const v=parseFloat($(id).value); return isNaN(v)? null : v; }
+function deficit(cur,max){ if(cur==null||max==null) return null; return max - cur; }
+
+function calc(){
+  // settings
+  const atkPerP=getNum("#atkPerP")??200;
+  const hpPerP =getNum("#hpPerP") ??20000;
+  const cdPerP =getNum("#cdPerP") ??0.01;
+  const tPerP  =getNum("#tPerP")  ??0.00001;
+  const sPerP  =getNum("#sPerP")  ??0.00002;
+  const rATK   =getNum("#cdToAtk")??1.2;
+  const rHP    =getNum("#cdToHp") ??4;
+  const rT     =getNum("#cdToT")  ??3.5;
+  const rS     =getNum("#cdToS")  ??3.5;
+
+  // inputs
+  const rows = [
+    {key:"ATK", cur:getNum("#atkCur"), max:getNum("#atkMax"), perP:atkPerP, ratio:rATK, unit:"pts"},
+    {key:"HP",  cur:getNum("#hpCur"),  max:getNum("#hpMax"),  perP:hpPerP, ratio:rHP,  unit:"pts"},
+    {key:"CD",  cur:getNum("#cdCur"),  max:getNum("#cdMax"),  perP:cdPerP, ratio:1,    unit:"CD"},
+    {key:"Talisman", cur:getNum("#tCur"), max:getNum("#tMax"), perP:tPerP, ratio:rT, unit:"(decimal)"},
+    {key:"Skill",    cur:getNum("#sCur"), max:getNum("#sMax"), perP:sPerP, ratio:rS, unit:"(decimal)"},
+  ];
+
+  let totalP=0, totalCD=0;
+  const tbody = $("#rows");
+  tbody.innerHTML = "";
+
+  rows.forEach(r=>{
+    const d = deficit(r.cur, r.max);
+    const pNeeded = (d==null)? null : (d<=0? 0 : d / r.perP);
+    const cdEq = (pNeeded==null)? null : pNeeded / r.ratio;
+
+    totalP += (pNeeded??0);
+    totalCD += (cdEq??0);
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.key}</td>
+      <td>${d==null?"—":fmtKM(d)} ${r.unit!=="CD"?"":""}</td>
+      <td>${fmtKM(pNeeded)}</td>
+      <td>${fmtKM(cdEq)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  $("#totalP").textContent = fmtKM(totalP);
+  $("#totalCD").textContent = fmtKM(totalCD);
+}
+
+$("#calcBtn").addEventListener("click", calc);
+</script>
+</body>
+</html>
